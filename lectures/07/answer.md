@@ -1,26 +1,110 @@
 # 第7回 解答
 
 ## 演習
-
-<!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。終わらなかった STEP は、空欄のままでかまいません。 -->
+# 演習
 
 - STEP 3 の plan の最後の行：
-- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
+
+  Plan: 36 to add, 0 to change, 0 to destroy.
+
+- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック：
 
 ```text
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "ViUGuAuVGZr3M5rOjdYeXB0JTR2TFVdsZfFalmfvEOc="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID" = "us.amazon.nova-lite-v1:0"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
 - STEP 4 の apply の最後の行：
+
 - STEP 4 の `cloudfront_distribution_id`：
+
 - STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
+HTTP/2 401
+```
 
+- STEP 5 の Lambda のログ：
+
+以下は `aws logs tail` および `aws logs filter-log-events` で取得したログの抜粋・整形である。回答本文およびリクエストIDは省略した。
+
+```text
+Using model: us.amazon.nova-lite-v1:0
+Using model: us.amazon.nova-lite-v1:0
+Using model: us.amazon.nova-lite-v1:0
+
+Bedrock response:
+stopReason: end_turn
+usage: {"inputTokens": 2, "outputTokens": 32, "totalTokens": 34}
+
+Bedrock response:
+stopReason: end_turn
+usage: {"inputTokens": 42, "outputTokens": 125, "totalTokens": 167}
+
+Bedrock response:
+stopReason: max_tokens
+usage: {"inputTokens": 22, "outputTokens": 512, "totalTokens": 534}
+
+REPORT
+Duration: 4027.97 ms
+Billed Duration: 4028 ms
+Memory Size: 128 MB
+Max Memory Used: 90 MB
 ```
 
 - 気づき・疑問：
+
+今回の演習では、Terraformを利用して複数のAWSサービスを組み合わせたLLMアプリケーションを構築した。
+
+AWSのSSO認証やCognitoのパスワード設定でエラーが発生したが、AIツールを利用しながら原因の切り分けを行った。Cognitoについては、初回ログイン時のパスワード変更がうまくいかなかったため、AWS CLIの `admin-set-user-password` を利用してパスワードを設定し、ユーザーの状態が `CONFIRMED` になったことを確認した。
+
+その後、チャットアプリにログインし、Amazon Bedrockを利用した回答生成が正常に行われることを確認した。また、認証情報を付与せずにAPIへアクセスするとHTTP 401が返されることから、未認証アクセスが拒否されることを確認できた。
+
+CloudWatchのログからは、使用モデル、入力・出力トークン数、Lambdaの処理時間、メモリ使用量などを確認できた。LLMアプリケーションの開発では、回答を生成する機能だけでなく、認証、アクセス制御、ログ管理、運用コストなども考慮する必要があることを学んだ。
 
 ## 宿題
 
